@@ -31,7 +31,7 @@ python secretary.py
 
 ## 📱 모바일에서 쓸 수 있나?
 - **1번**: ✅ 가능 — Claude 앱 / `claude.ai/code` 를 휴대폰에서 열어 "비서야~" 하고 부르면 됩니다.
-- **2번**: ❌ 현재는 PC 프로그램이라 폰에서 직접 실행 불가. 봇/웹으로 배포하면 가능 (다음 단계).
+- **2번**: ✅ **텔레그램 봇**으로 폰에서 사용 가능 → `secretary_app/telegram_bot.py` ([설정법: TELEGRAM.md](secretary_app/TELEGRAM.md))
 
 ## 💰 비용 요약
 - **1번**: 현재 Claude Code 환경에서 동작 → 추가 비용 없음
@@ -39,7 +39,7 @@ python secretary.py
   - ⚠️ 구독 OAuth 토큰을 외부 앱에 직접 쓰는 건 정책상 금지(2026-02)되어, Agent SDK 크레딧 방식을 사용합니다.
 
 ## 다음에 할 수 있는 것
-- 2번 앱을 봇/웹으로 배포해 **모바일에서 사용**
+- 텔레그램 봇을 **서버에 올려 24시간 상시 실행** (TELEGRAM.md 참고)
 - 2번 앱에 실제 Gmail 발송·캘린더 생성 연동 (Google OAuth)
 - "매일 아침 자동 일정 브리핑" 같은 자동 실행 (n8n 워크플로우)
 
