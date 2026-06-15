@@ -1,0 +1,12 @@
+# 비밀 정보 — 절대 커밋 금지
+.env
+secretary_app/.env
+
+# 비서가 만든 로컬 데이터
+secretary_app/data/
+
+# 파이썬
+__pycache__/
+*.pyc
+.venv/
+venv/
