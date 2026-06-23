@@ -14,7 +14,12 @@ python3 maze.py --width 51 --height 25
 python3 maze.py --seed 42            # 같은 미로 재현
 python3 maze.py --speed 0.005        # 더 빠르게
 python3 maze.py --no-animate         # 결과만 즉시 출력
+python3 maze.py --seed 42 --png out.png   # 결과를 PNG 이미지로 저장
+python3 maze.py --png big.png --scale 12  # 칸당 픽셀 크기 조절
 ```
+
+> 📱 터미널이 없거나 휴대폰에서 결과를 보고 싶다면 `--png`를 쓰세요.
+> 외부 라이브러리 없이 `zlib`만으로 PNG를 직접 인코딩합니다.
 
 색상 의미:
 - 🟢 시작 · 🔴 도착

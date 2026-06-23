@@ -22,8 +22,10 @@ import argparse
 import heapq
 import os
 import random
+import struct
 import sys
 import time
+import zlib
 
 # ── 터미널 색상 (ANSI) ────────────────────────────────────────────────
 RESET = "\033[0m"
@@ -172,6 +174,66 @@ def render(maze: Maze, visited=None, frontier=None, path=None, color=True) -> st
     return "\n".join(rows)
 
 
+# ── PNG 출력 (순수 표준 라이브러리) ───────────────────────────────────
+# (R, G, B) 색상 — 터미널 ANSI 팔레트와 의미를 맞춤
+PNG_COLORS = {
+    "wall": (58, 58, 58),
+    "open": (28, 28, 28),
+    "visited": (0, 95, 135),
+    "route": (255, 215, 0),
+    "start": (0, 215, 0),
+    "goal": (215, 0, 0),
+}
+
+
+def _png_chunk(tag: bytes, data: bytes) -> bytes:
+    return (
+        struct.pack(">I", len(data))
+        + tag
+        + data
+        + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+    )
+
+
+def write_png(maze: Maze, path, visited, filename: str, scale: int = 16) -> None:
+    """미로 + 경로를 PNG로 저장. 외부 라이브러리 없이 zlib만 사용."""
+    path_set = set(path or [])
+    visited = visited or set()
+    h_px = maze.height * scale
+    w_px = maze.width * scale
+
+    def color_of(r, c):
+        cell = (r, c)
+        if cell == maze.start:
+            return PNG_COLORS["start"]
+        if cell == maze.goal:
+            return PNG_COLORS["goal"]
+        if cell in path_set:
+            return PNG_COLORS["route"]
+        if cell in visited:
+            return PNG_COLORS["visited"]
+        if maze.open[r][c]:
+            return PNG_COLORS["open"]
+        return PNG_COLORS["wall"]
+
+    # 셀 색을 한 줄(픽셀 행)로 미리 펼친 뒤 scale배 확대
+    raw = bytearray()
+    for r in range(maze.height):
+        row_px = bytearray()
+        for c in range(maze.width):
+            row_px += bytes(color_of(r, c)) * scale
+        for _ in range(scale):
+            raw += b"\x00" + row_px  # 각 스캔라인 앞 필터 바이트(0)
+
+    compressed = zlib.compress(bytes(raw), 9)
+    png = b"\x89PNG\r\n\x1a\n"
+    png += _png_chunk(b"IHDR", struct.pack(">IIBBBBB", w_px, h_px, 8, 2, 0, 0, 0))
+    png += _png_chunk(b"IDAT", compressed)
+    png += _png_chunk(b"IEND", b"")
+    with open(filename, "wb") as f:
+        f.write(png)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="미로 생성 + A* 길찾기 시각화")
     ap.add_argument("--width", type=int, default=41)
@@ -179,7 +241,13 @@ def main() -> int:
     ap.add_argument("--seed", type=int, default=None, help="재현용 난수 시드")
     ap.add_argument("--speed", type=float, default=0.01, help="프레임 지연(초)")
     ap.add_argument("--no-animate", action="store_true", help="애니메이션 없이 결과만")
+    ap.add_argument("--png", metavar="FILE", help="결과를 PNG 이미지로 저장 (휴대폰에서 보기 좋음)")
+    ap.add_argument("--scale", type=int, default=16, help="PNG 한 칸당 픽셀 크기")
     args = ap.parse_args()
+
+    # PNG 출력 모드에서는 애니메이션을 끄고 곧장 계산만 합니다.
+    if args.png:
+        args.no_animate = True
 
     rng = random.Random(args.seed)
     color = supports_color()
@@ -223,6 +291,15 @@ def main() -> int:
         path, visited = astar(maze, on_step=draw_search)
     else:
         path, visited = astar(maze)
+
+    # ── PNG 저장 ─────────────────────────────────────────────────
+    if args.png:
+        write_png(maze, path, visited, args.png, scale=args.scale)
+        print(
+            "PNG 저장됨: %s (%dx%d칸, 경로 %d칸, 시드 %s)"
+            % (args.png, maze.width, maze.height, len(path), args.seed)
+        )
+        return 0
 
     # ── 최종 결과 ────────────────────────────────────────────────
     if animate:
